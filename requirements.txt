@@ -1,0 +1,7 @@
+Flask
+gunicorn
+psycopg2-binary
+SQLAlchemy
+redis
+rq
+python-dotenv
