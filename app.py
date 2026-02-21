@@ -43,5 +43,26 @@ def receive_webhook():
         db.rollback() # ignore duplicate webhook
 
 
+@app.route("/v1/transactions/<transaction_id>", methods=["GET"])
+def get_transaction(transaction_id):
+    db = SessionLocal()
+    tx = db.query(Transaction).filter_by(transaction_id=transaction_id).first()
+    db.close()
+
+    if not tx:
+        return jsonify({"error": "Not found"}), 404
+
+    return jsonify({
+        "transaction_id": tx.transaction_id,
+        "source_account": tx.source_account,
+        "destination_account": tx.destination_account,
+        "amount": float(tx.amount),
+        "currency": tx.currency,
+        "status": tx.status,
+        "created_at": tx.created_at.isoformat(),
+        "processed_at": tx.processed_at.isoformat() if tx.processed_at else None
+    })
+
+
 if __name__ == "__main__":
     app.run(debug=True)
