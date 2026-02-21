@@ -3,6 +3,8 @@ from datetime import datetime
 from database import Base, engine, SessionLocal
 from models import Transaction
 from sqlalchemy.exc import IntegrityError
+from redis_queue import queue
+from worker import process_transaction
 
 Base.metadata.create_all(bind=engine)
 
@@ -34,6 +36,8 @@ def receive_webhook():
 
         db.add(tx)
         db.commit()
+
+        queue.enqueue(process_transaction, data["transaction_id"])
 
     except IntegrityError:
         db.rollback() # ignore duplicate webhook
