@@ -5,7 +5,13 @@ import time
 import uuid
 import sys
 
-BASE_URL = Config.BASE_URL
+APP_ENV = Config.APP_ENV
+
+if APP_ENV == "prod":
+    BASE_URL = "https://confluencr-task-production.up.railway.app"
+else:
+    BASE_URL = "http://127.0.0.1:5000"
+
 
 def log(msg):
     print(f"[{datetime.now().isoformat()}] {msg}")
@@ -33,7 +39,13 @@ def send_webhook(txn_id):
     duration = time.time() - start
 
     assert r.status_code == 202
-    assert duration < 1.0  # for fast response
+
+    # Local webhook latency will exceed 1s because enqueueing uses hosted Railway Redis over the internet not internal network
+    if APP_ENV == "prod":
+        assert duration < 1.0   # for fast response
+    else:
+        assert duration < 5.0
+    
     log(f"✅ Webhook accepted in {duration:.3f}s")
 
 

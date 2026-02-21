@@ -41,6 +41,10 @@ def receive_webhook():
 
     except IntegrityError:
         db.rollback() # ignore duplicate webhook
+    finally:
+        db.close()
+    
+    return "", 202
 
 
 @app.route("/v1/transactions/<transaction_id>", methods=["GET"])
