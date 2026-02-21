@@ -5,3 +5,4 @@ SQLAlchemy
 redis
 rq
 python-dotenv
+requests

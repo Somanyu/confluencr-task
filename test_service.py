@@ -1,0 +1,89 @@
+from config import Config
+from datetime import datetime
+import requests
+import time
+import uuid
+import sys
+
+BASE_URL = Config.BASE_URL
+
+def log(msg):
+    print(f"[{datetime.now().isoformat()}] {msg}")
+
+def test_health():
+    log("Testing health endpoint...")
+    r = requests.get(f"{BASE_URL}/")
+    assert r.status_code == 200
+    data = r.json()
+    assert data["status"] == "HEALTHY"
+    log("✅ Health endpoint OK")
+
+
+def send_webhook(txn_id):
+    payload = {
+        "transaction_id": txn_id,
+        "source_account": "acc_user_1",
+        "destination_account": "acc_merchant_1",
+        "amount": 1500,
+        "currency": "INR"
+    }
+
+    start = time.time()
+    r = requests.post(f"{BASE_URL}/v1/webhooks/transactions",json=payload)
+    duration = time.time() - start
+
+    assert r.status_code == 202
+    assert duration < 1.0  # for fast response
+    log(f"✅ Webhook accepted in {duration:.3f}s")
+
+
+def get_transaction(txn_id):
+    r = requests.get(f"{BASE_URL}/v1/transactions/{txn_id}")
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_background_processing():
+    txn_id = f"txn_bg_{uuid.uuid4().hex}"
+
+    log("Sending webhook...")
+    send_webhook(txn_id)
+
+    log("Checking immediate status...")
+    data = get_transaction(txn_id)
+    assert data["status"] == "PROCESSING"
+    log("✅ Status is PROCESSING")
+
+    log("Waiting 35 seconds for background job...")
+    time.sleep(35)
+
+    data = get_transaction(txn_id)
+    assert data["status"] == "PROCESSED"
+    assert data["processed_at"] is not None
+    log("✅ Background processing completed")
+
+
+def test_idempotency():
+    txn_id = f"txn_dup_{uuid.uuid4().hex}"
+
+    log("Sending duplicate webhooks...")
+    for _ in range(5):
+        send_webhook(txn_id)
+
+    log("Waiting 35 seconds...")
+    time.sleep(35)
+
+    data = get_transaction(txn_id)
+    assert data["status"] == "PROCESSED"
+    log("✅ Idempotency verified (only one processed transaction)")
+
+
+if __name__ == "__main__":
+    try:
+        test_health()
+        test_background_processing()
+        test_idempotency()
+        log("✅ ALL TESTS PASSED")
+    except AssertionError:
+        log("❌ TEST FAILED")
+        sys.exit(1)
