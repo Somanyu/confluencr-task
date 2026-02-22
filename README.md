@@ -132,3 +132,9 @@ Services:
 - Redis
 - PostgreSQL
 - RQ Worker
+
+## Cold Start Note
+
+**Services deployed in Railway enter an idle state after inactivity. The first request after idle may experience a short delay due to container startup that is cold start.**
+
+**Because of this, the first test run may fail due to startup latency and subsequent runs typically pass once services are active**
