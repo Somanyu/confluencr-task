@@ -56,16 +56,18 @@ def get_transaction(transaction_id):
     if not tx:
         return jsonify({"error": "Not found"}), 404
 
-    return jsonify({
-        "transaction_id": tx.transaction_id,
-        "source_account": tx.source_account,
-        "destination_account": tx.destination_account,
-        "amount": float(tx.amount),
-        "currency": tx.currency,
-        "status": tx.status,
-        "created_at": tx.created_at.isoformat(),
-        "processed_at": tx.processed_at.isoformat() if tx.processed_at else None
-    })
+    return jsonify([
+        {
+            "transaction_id": tx.transaction_id,
+            "source_account": tx.source_account,
+            "destination_account": tx.destination_account,
+            "amount": float(tx.amount),
+            "currency": tx.currency,
+            "status": tx.status,
+            "created_at": tx.created_at.isoformat(),
+            "processed_at": tx.processed_at.isoformat() if tx.processed_at else None
+        }
+    ])
 
 
 if __name__ == "__main__":
