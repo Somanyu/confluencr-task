@@ -30,7 +30,7 @@ def send_webhook(txn_id):
         "transaction_id": txn_id,
         "source_account": "acc_user_1",
         "destination_account": "acc_merchant_1",
-        "amount": 1500,
+        "amount": 150.50,
         "currency": "INR"
     }
 
@@ -52,7 +52,16 @@ def send_webhook(txn_id):
 def get_transaction(txn_id):
     r = requests.get(f"{BASE_URL}/v1/transactions/{txn_id}")
     assert r.status_code == 200
-    return r.json()
+
+    data = r.json()
+
+    # Expect list response as per assignment spec
+    assert isinstance(data, list)
+
+    if not data:
+        raise AssertionError("Transaction not found")
+
+    return data[0]
 
 
 def test_background_processing():
